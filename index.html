@@ -192,7 +192,13 @@ h1 em{font-style:normal;background:linear-gradient(90deg,#e0559a,#7a5cf0 55%,#3f
 #side.swap .hd h1,#side.swap .sub,#side.swap .chips,#side.swap #list,#side.swap .bar{animation:swap .35s ease}
 @keyframes swap{0%{opacity:0;transform:translateY(4px)}100%{opacity:1;transform:none}}
 @media(max-width:760px){.brand{display:flex!important;margin-bottom:8px}.brand .logo,.eyebrow{display:none!important}.lang{margin-left:0;width:100%}}
+/* ---------- 지하철 ---------- */
+.stl{width:0;height:0}
+.stl span{position:absolute;left:7px;top:-9px;white-space:nowrap;font-size:11px;font-weight:700;color:#2f2a45;letter-spacing:-.02em;
+  text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
+.pp .addr.st{margin-top:6px}
 </style>
+
 </head>
 <body>
 <div id="map"></div>
@@ -236,7 +242,7 @@ ko:{title:'서울 울쎄라·써마지·세르프 정품 병원 지도',h1:'서�
   single:'단일 장비',naver:'네이버 지도',me:'내 위치',
   tNoGeo:'이 브라우저는 위치 기능을 지원하지 않아요.',tHttps:'위치 기능은 https 주소에서만 작동해요.',tSorted:'가까운 병원 순으로 목록을 정렬했어요.',
   tDenied:'위치 권한이 꺼져 있어요. 브라우저 주소창의 자물쇠 아이콘에서 위치를 허용해 주세요.',tFail:'위치를 찾지 못했어요. 잠시 후 다시 시도해 주세요.',
-  layers:['라이트','컬러','OSM 기본','OSM 한글 (Humanitarian)','위성']},
+  layers:['라이트','컬러','OSM 기본','OSM 한글 (Humanitarian)','위성'],subway:'지하철 노선',stn:n=>n+'역'},
 en:{title:'Seoul Ulthera · Thermage · XERF Genuine Clinic Map',h1:'Seoul Genuine Lifting <em>Clinic Map</em>',
   sub:'Based on the official Ulthera · Thermage · XERF clinic finders (collected {d}). Listings were merged by clinic name and location, so a few errors may remain.',
   dev:['Ulthera','Thermage','XERF','Prime'],all3:'All 3',kind:'',
@@ -246,7 +252,7 @@ en:{title:'Seoul Ulthera · Thermage · XERF Genuine Clinic Map',h1:'Seoul Genui
   single:'Single device',naver:'Naver Map',me:'My location',
   tNoGeo:'This browser does not support location.',tHttps:'Location only works on https pages.',tSorted:'Clinics are now sorted by distance.',
   tDenied:'Location access is blocked. Allow it from the lock icon in the address bar.',tFail:'Could not find your location. Please try again shortly.',
-  layers:['Light','Color','OSM standard','OSM Humanitarian','Satellite']},
+  layers:['Light','Color','OSM standard','OSM Humanitarian','Satellite'],subway:'Subway lines',stn:n=>n+' Stn'},
 ja:{title:'ソウル ウルセラ・サーマクール・XERF 正規クリニックマップ',h1:'ソウル正規リフティング<em>クリニックマップ</em>',
   sub:'ウルセラ・サーマクール・XERF 公式クリニック検索に基づく（{d} 収集）。クリニック名と位置で同一施設をまとめているため、一部誤差がある場合があります。',
   dev:['ウルセラ','サーマクール','XERF','プライム'],all3:'3種すべて',kind:'種',
@@ -256,7 +262,7 @@ ja:{title:'ソウル ウルセラ・サーマクール・XERF 正規クリニッ
   single:'単一機器',naver:'NAVERマップ',me:'現在地',
   tNoGeo:'このブラウザは位置情報に対応していません。',tHttps:'位置情報は https のページでのみ利用できます。',tSorted:'近い順に並べ替えました。',
   tDenied:'位置情報がブロックされています。アドレスバーの鍵アイコンから許可してください。',tFail:'現在地を取得できませんでした。しばらくしてから再度お試しください。',
-  layers:['ライト','カラー','OSM 標準','OSM Humanitarian','衛星写真']},
+  layers:['ライト','カラー','OSM 標準','OSM Humanitarian','衛星写真'],subway:'地下鉄路線',stn:n=>n+'駅'},
 zh:{title:'首尔 超声刀·热玛吉·XERF 正品医院地图',h1:'首尔正品提升<em>医院地图</em>',
   sub:'依据 超声刀 · 热玛吉 · XERF 官方医院查询（{d} 收集）。按医院名称和位置合并了同一医院，可能存在少量误差。',
   dev:['超声刀','热玛吉','XERF','Prime'],all3:'三种全有',kind:'种',
@@ -266,7 +272,7 @@ zh:{title:'首尔 超声刀·热玛吉·XERF 正品医院地图',h1:'首尔正�
   single:'单一设备',naver:'Naver 地图',me:'我的位置',
   tNoGeo:'此浏览器不支持定位功能。',tHttps:'定位功能仅在 https 页面可用。',tSorted:'已按距离由近到远排序。',
   tDenied:'定位权限已关闭。请点击地址栏的锁形图标允许定位。',tFail:'无法获取您的位置，请稍后再试。',
-  layers:['浅色','彩色','OSM 标准','OSM Humanitarian','卫星']}};
+  layers:['浅色','彩色','OSM 标准','OSM Humanitarian','卫星'],subway:'地铁线路',stn:n=>n+'站'}};
 const GU={'강남구':['Gangnam-gu','江南区','江南区'],'강동구':['Gangdong-gu','江東区','江东区'],'강북구':['Gangbuk-gu','江北区','江北区'],'강서구':['Gangseo-gu','江西区','江西区'],
 '관악구':['Gwanak-gu','冠岳区','冠岳区'],'광진구':['Gwangjin-gu','広津区','广津区'],'구로구':['Guro-gu','九老区','九老区'],'금천구':['Geumcheon-gu','衿川区','衿川区'],
 '노원구':['Nowon-gu','蘆原区','芦原区'],'도봉구':['Dobong-gu','道峰区','道峰区'],'동대문구':['Dongdaemun-gu','東大門区','东大门区'],'동작구':['Dongjak-gu','銅雀区','铜雀区'],
@@ -318,7 +324,7 @@ const BM=(function(){
   let switched=false,ctl=null;
   function fallback(l){if(switched||!map.hasLayer(l))return;switched=true;map.removeLayer(l);raster.addTo(map)}
   items[0][1].addTo(map);
-  function control(){if(ctl)map.removeControl(ctl);const base={};items.forEach(([i,l])=>base[T().layers[i]]=l);ctl=L.control.layers(base,null,{position:'topright'}).addTo(map)}
+  function control(){if(ctl)map.removeControl(ctl);const base={};items.forEach(([i,l])=>base[T().layers[i]]=l);const ov={};ov[T().subway]=SUB.group;ctl=L.control.layers(base,ov,{position:'topright'}).addTo(map)}
   return {control,relabel:()=>gls.forEach(l=>{if(map.hasLayer(l))relabel(l.getMaplibreMap())})};
 })();
 
@@ -329,7 +335,7 @@ lg.addTo(map);
 const PIN='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 const PHONE='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
 const R=k=>k==7?7.5:(k==3||k==5||k==6)?5.5:4;
-const popup=d=>'<div class="pp" style="--c:'+C[d[6]][1]+'"><div class="top"><div class="kind"><i></i>'+label(d[6])+'</div><div class="nm">'+esc(d[0])+'</div>'+tg(d[6],d[7])+'</div><div class="bd"><p class="addr">'+PIN+'<span>'+esc(d[2])+'</span></p><div class="act">'+
+const popup=d=>'<div class="pp" style="--c:'+C[d[6]][1]+'"><div class="top"><div class="kind"><i></i>'+label(d[6])+'</div><div class="nm">'+esc(d[0])+'</div>'+tg(d[6],d[7])+'</div><div class="bd"><p class="addr">'+PIN+'<span>'+esc(d[2])+'</span></p>'+nearSt(d)+'<div class="act">'+
     (d[3]?'<a class="pri" href="tel:'+esc(d[3])+'">'+PHONE+esc(d[3])+'</a>':'')+
     '<a href="https://map.naver.com/p/search/'+encodeURIComponent(d[0])+'" target="_blank" rel="noopener">'+T().naver+'</a></div></div></div>';
 const ms=D.map(d=>{
@@ -420,6 +426,38 @@ function onErr(e){
   else if(!me)toast(T().tFail);
 }
 
+// ---------- 지하철 노선 (subway.json: scripts/build_subway.py가 OpenStreetMap에서 생성) ----------
+map.createPane('subway').style.zIndex=350;map.getPane('subway').style.pointerEvents='none';
+map.createPane('sublabel').style.zIndex=390;map.getPane('sublabel').style.pointerEvents='none';
+const SUB={data:null,casing:[],lines:[],stops:[],group:L.layerGroup(),base:L.layerGroup(),labels:L.layerGroup()};
+SUB.group.addLayer(SUB.base).addLayer(SUB.labels).addTo(map);
+const subR=L.canvas({pane:'subway'});
+const subW=()=>{const z=map.getZoom();return z<=11?2:z<=12?2.6:z<=13?3.4:z<=14?4.4:5.6};
+const stR=()=>{const z=map.getZoom();return z<=11?0:z<=12?1.8:z<=13?2.8:z<=14?3.6:4.6};
+const stName=s=>(LANG==='ko'?s[0]:LANG==='en'?s[1]:LANG==='ja'?s[2]:s[3])||s[1]||s[0];
+function drawSubway(){
+  const j=SUB.data,w=subW(),r=stR();
+  j.lines.forEach(l=>SUB.casing.push(L.polyline(l.p,{renderer:subR,color:'#fff',weight:w+3,opacity:.85,interactive:false,lineCap:'round',lineJoin:'round'}).addTo(SUB.base)));
+  j.lines.forEach(l=>SUB.lines.push(L.polyline(l.p,{renderer:subR,color:l.c,weight:w,opacity:.92,interactive:false,lineCap:'round',lineJoin:'round'}).addTo(SUB.base)));
+  j.stations.forEach(s=>SUB.stops.push(L.circleMarker([s[4],s[5]],{renderer:subR,radius:r,color:'#3d3852',weight:1.6,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(SUB.base)));
+  subLabels();
+}
+function subStyle(){if(!SUB.data)return;const w=subW(),r=stR();SUB.casing.forEach(p=>p.setStyle({weight:w+3}));SUB.lines.forEach(p=>p.setStyle({weight:w}));SUB.stops.forEach(c=>c.setRadius(r))}
+function subLabels(){
+  SUB.labels.clearLayers();if(!SUB.data||map.getZoom()<14||!map.hasLayer(SUB.group))return;
+  const b=map.getBounds().pad(.1);
+  SUB.data.stations.forEach(s=>{if(b.contains([s[4],s[5]]))L.marker([s[4],s[5]],{pane:'sublabel',interactive:false,keyboard:false,icon:L.divIcon({className:'stl',html:'<span>'+esc(stName(s))+'</span>',iconSize:null})}).addTo(SUB.labels)});
+}
+map.on('zoomend',subStyle);map.on('moveend',subLabels);map.on('overlayadd',subLabels);
+const TRAIN='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l-2 2M15 20l2 2M9 16v.01M15 16v.01"/></svg>';
+function nearSt(d){ // 팝업에 가장 가까운 역 (1.5km 이내)
+  if(!SUB.data)return '';let best=null,bd=1e9;
+  SUB.data.stations.forEach(s=>{const k=dist({lat:s[4],lng:s[5]},d);if(k<bd){bd=k;best=s}});
+  if(!best||bd>1.5)return '';
+  return '<p class="addr st">'+TRAIN+'<span>'+esc(T().stn(stName(best)))+' · '+fmtKm(bd)+'</span></p>';
+}
+fetch('subway.json').then(r=>r.json()).then(j=>{SUB.data=j;drawSubway()}).catch(()=>{});
+
 // ---------- 언어 적용 ----------
 const langEl=document.getElementById('lang');
 function setLang(l,first){
@@ -433,7 +471,7 @@ function setLang(l,first){
   lg.getContainer().innerHTML=ORDER.slice(0,4).map(k=>'<div><i style="background:'+C[k][1]+'"></i>'+label(k)+'</div>').join('')+'<div><i style="background:linear-gradient(135deg,#7f9bd6,#b9a3e3,#f0b88a)"></i>'+t.single+'</div>';
   const a=document.querySelector('.loc a');a.title=t.me;a.setAttribute('aria-label',t.me);
   langEl.querySelectorAll('button').forEach((b,i)=>{const s=LANGS[i]===l;b.setAttribute('aria-selected',s);if(s)langEl.style.setProperty('--i',i)});
-  BM.control();BM.relabel();
+  BM.control();BM.relabel();subLabels();
   map.eachLayer(x=>{if(x.isPopupOpen&&x.isPopupOpen())x.getPopup().update()});
   draw(true);
   if(!first){const s=document.getElementById('side');s.classList.remove('swap');void s.offsetWidth;s.classList.add('swap')}

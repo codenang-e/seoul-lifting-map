@@ -26,6 +26,10 @@ jobs:
       - name: 울쎄라·써마지·세르프 공식 병원찾기에서 수집
         run: python3 scripts/update_data.py
 
+      - name: 지하철 노선·역 갱신 (OpenStreetMap)
+        continue-on-error: true   # 노선 서버가 혼잡해도 병원 데이터 갱신은 계속
+        run: python3 scripts/build_subway.py
+
       - name: 변경 사항 커밋
         run: |
           if git diff --quiet; then
@@ -34,6 +38,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html
+          git add index.html subway.json
           git commit -m "데이터 자동 갱신: $(TZ=Asia/Seoul date +%Y-%m-%d)"
           git push
