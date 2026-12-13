@@ -8,6 +8,9 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
 <style>
 :root{
   --ink:#1c1830;--ink-2:#4e4a63;--ink-3:#8e8aa3;
@@ -199,25 +202,32 @@ const tg=(m,p)=>'<div class="tags">'+(m&1?'<span class="tg u">울쎄라</span>':
 
 const map=L.map('map',{preferCanvas:true,zoomControl:false}).setView([37.54,126.94],12);
 L.control.zoom({position:'bottomright'}).addTo(map);
+// 기본 지도: OpenFreeMap (API 키·가입·사용량 제한 없음, 전 세계 접속 가능). WebGL이 없거나 실패하면 OSM 이미지 지도로 자동 전환.
 (function(){
-  // 모두 API 키가 필요 없는 타일 서버. 기본 지도가 안 불러와지면 다음 서버로 자동 전환.
-  const E='https://server.arcgisonline.com/ArcGIS/rest/services/',T='/MapServer/tile/{z}/{y}/{x}',EA='Tiles © Esri — Esri, Maxar, Earthstar Geographics, HERE, Garmin';
   const OA='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-  const esri=(n,nz)=>L.tileLayer(E+n+T,{maxZoom:19,maxNativeZoom:nz,attribution:EA});
+  const FA='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · '+OA;
+  const EA='Tiles © Esri — Esri, Maxar, Earthstar Geographics';
+  const KO=['coalesce',['get','name:ko'],['get','name:nonlatin'],['get','name']]; // 라벨을 한글로
+  const gl=s=>{const l=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/'+s,attribution:FA});
+    l.on('add',()=>{const m=l.getMaplibreMap();if(!m||m._koHook)return;m._koHook=1;
+      const ko=()=>m.getStyle().layers.forEach(y=>{if(y.layout&&y.layout['text-field']&&y.id.indexOf('shield')<0&&!/housenumber/.test(y.id))m.setLayoutProperty(y.id,'text-field',KO)});
+      m.isStyleLoaded()?ko():m.once('style.load',ko);
+      let err=0;m.on('error',()=>{if(++err>=8)fallback(l)});});
+    return l};
+  const hot=L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,attribution:OA+' · HOT / OSM France'});
   const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:OA});
-  const hot=L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,maxNativeZoom:19,attribution:OA+' · HOT / OSM France'});
-  const street=L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png',{maxZoom:19,maxNativeZoom:18,attribution:OA+' · tiles: openstreetmap.de'});
-  const sat=L.layerGroup([esri('World_Imagery',19),esri('Reference/World_Boundaries_and_Places',14)]);
-  const web=location.protocol.startsWith('http'); // tile.openstreetmap.org는 file://(Referer 없음) 요청을 막음
-  const base={};
-  if(web)base['기본 (OpenStreetMap)']=osm;
-  base['한글 라벨 (Humanitarian)']=hot;base['영문 라벨 (OSM 독일)']=street;base['위성']=sat;
-  const chain=web?[osm,hot,street]:[hot,street];
-  let cur=0,ok=0,bad=0,auto=true,sw=false;
-  const watch=l=>{l.on('tileload',()=>{ok++;bad=0});l.on('tileerror',()=>{if(!auto||l!==chain[cur])return;if(++bad>=6&&cur<chain.length-1){sw=true;map.removeLayer(l);cur++;ok=bad=0;chain[cur].addTo(map);sw=false}})};
-  chain.forEach(watch);
-  map.on('baselayerchange',()=>{if(!sw)auto=false}); // 사용자가 직접 고르면 자동 전환 중지
-  chain[0].addTo(map);
+  const sat=L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:EA}),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:14,attribution:EA})]);
+  const webgl=(()=>{try{const c=document.createElement('canvas');return !!(window.maplibregl&&L.maplibreGL&&(c.getContext('webgl2')||c.getContext('webgl')))}catch(e){return false}})();
+  const raster=location.protocol.startsWith('http')?osm:hot; // tile.openstreetmap.org는 file:// 요청을 막음
+  const base={};let first;
+  if(webgl){const light=gl('positron'),color=gl('liberty');base['라이트']=light;base['컬러']=color;first=light}
+  base['OSM 기본']=raster;if(raster!==hot)base['OSM 한글 (Humanitarian)']=hot;base['위성']=sat;
+  first=first||raster;
+  let switched=false;
+  function fallback(l){if(switched||!map.hasLayer(l))return;switched=true;map.removeLayer(l);raster.addTo(map)}
+  first.addTo(map);
   L.control.layers(base,null,{position:'topright'}).addTo(map);
 })();
 
