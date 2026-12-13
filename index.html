@@ -284,6 +284,7 @@ const list=document.getElementById('list');
 const BADGE={};ORDER.forEach(k=>{const n=(k&1)+(k>>1&1)+(k>>2&1);BADGE[k]='<b style="font-size:15px;font-weight:800;line-height:1">'+n+'</b><span style="font-size:9px;font-weight:700;margin-top:-6px;opacity:.8">종</span>'});
 const mob=()=>innerWidth<=760;
 function focusAt(ll,z){const p=map.project(ll,z);if(mob())p.y+=document.getElementById('side').offsetHeight/2;else p.x-=212;return map.unproject(p,z)}
+const PIN_TOP='솔린의원'; // 처음 열었을 때 목록 맨 위에 고정할 병원
 let shown=[],me=null;
 const dist=(a,d)=>{const R=6371,t=Math.PI/180,dl=(d[4]-a.lat)*t,dn=(d[5]-a.lng)*t,x=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(d[4]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const fmtKm=k=>k<1?Math.round(k*1000/10)*10+'m':k.toFixed(1)+'km';
@@ -296,7 +297,7 @@ function draw(){
     if(ok){ms[i].addTo(map);shown.push(i)}else ms[i].remove();
   });
   const n=shown.length;
-  const rows=me?shown.map(i=>[i,dist(me,D[i])]).sort((a,b)=>a[1]-b[1]):shown.map(i=>[i,null]); // 내 위치가 있으면 가까운 순
+  const rows=me?shown.map(i=>[i,dist(me,D[i])]).sort((a,b)=>a[1]-b[1]):shown.map(i=>[i,null]).sort((a,b)=>(D[b[0]][0]===PIN_TOP)-(D[a[0]][0]===PIN_TOP)); // 내 위치가 있으면 가까운 순, 없으면 PIN_TOP 병원을 맨 위로
   rows.slice(0,600).forEach(([i,km])=>{const d=D[i];
     html+='<div class="it" data-i="'+i+'" style="--c:'+C[d[6]][1]+'"><span class="badge">'+BADGE[d[6]]+'</span><div class="body"><div class="nm">'+esc(d[0])+'</div><div class="meta">'+(km!=null?'<span class="km">'+fmtKm(km)+'</span> · ':'')+esc(d[1])+(d[2]?' · '+esc(d[2].replace(/^서울(특별시)?\s*\S+구\s*/,'')):'')+'</div>'+tg(d[6],d[7])+'</div></div>';
   });
