@@ -1,0 +1,39 @@
+name: 병원 데이터 월간 갱신
+
+on:
+  schedule:
+    - cron: "0 0 1 * *"   # 매월 1일 00:00 UTC = 한국시간 오전 9시
+  workflow_dispatch:        # Actions 탭에서 수동 실행
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 울쎄라·써마지·세르프 공식 병원찾기에서 수집
+        run: python3 scripts/update_data.py
+
+      - name: 변경 사항 커밋
+        run: |
+          if git diff --quiet; then
+            echo "변경 없음"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "데이터 자동 갱신: $(TZ=Asia/Seoul date +%Y-%m-%d)"
+          git push
