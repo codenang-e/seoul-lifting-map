@@ -245,7 +245,7 @@ ko:{title:'서울 울쎄라·써마지·세르프 정품 병원 지도',h1:'서�
   single:'단일 장비',naver:'네이버 지도',me:'내 위치',
   tNoGeo:'이 브라우저는 위치 기능을 지원하지 않아요.',tHttps:'위치 기능은 https 주소에서만 작동해요.',tSorted:'가까운 병원 순으로 목록을 정렬했어요.',
   tDenied:'위치 권한이 꺼져 있어요. 브라우저 주소창의 자물쇠 아이콘에서 위치를 허용해 주세요.',tFail:'위치를 찾지 못했어요. 잠시 후 다시 시도해 주세요.',
-  layers:['라이트','컬러','OSM 기본','OSM 한글 (Humanitarian)','위성'],subway:'지하철 노선',stn:n=>n+'역'},
+  layers:['라이트','컬러','OSM 기본','OSM 한글 (Humanitarian)'],subway:'지하철 노선',stn:n=>n+'역'},
 en:{title:'Seoul Ulthera · Thermage · XERF Genuine Clinic Map',h1:'Seoul Genuine Lifting <em>Clinic Map</em>',
   sub:'Based on the official Ulthera · Thermage · XERF clinic finders (collected {d}). Listings were merged by clinic name and location, so a few errors may remain.',
   dev:['Ulthera','Thermage','XERF','Prime'],all3:'All 3',kind:'',
@@ -255,7 +255,7 @@ en:{title:'Seoul Ulthera · Thermage · XERF Genuine Clinic Map',h1:'Seoul Genui
   single:'Single device',naver:'Naver Map',me:'My location',
   tNoGeo:'This browser does not support location.',tHttps:'Location only works on https pages.',tSorted:'Clinics are now sorted by distance.',
   tDenied:'Location access is blocked. Allow it from the lock icon in the address bar.',tFail:'Could not find your location. Please try again shortly.',
-  layers:['Light','Color','OSM standard','OSM Humanitarian','Satellite'],subway:'Subway lines',stn:n=>n+' Stn'},
+  layers:['Light','Color','OSM standard','OSM Humanitarian'],subway:'Subway lines',stn:n=>n+' Stn'},
 ja:{title:'ソウル ウルセラ・サーマクール・XERF 正規クリニックマップ',h1:'ソウル正規リフティング<em>クリニックマップ</em>',
   sub:'ウルセラ・サーマクール・XERF 公式クリニック検索に基づく（{d} 収集）。クリニック名と位置で同一施設をまとめているため、一部誤差がある場合があります。',
   dev:['ウルセラ','サーマクール','XERF','プライム'],all3:'3種すべて',kind:'種',
@@ -265,7 +265,7 @@ ja:{title:'ソウル ウルセラ・サーマクール・XERF 正規クリニッ
   single:'単一機器',naver:'NAVERマップ',me:'現在地',
   tNoGeo:'このブラウザは位置情報に対応していません。',tHttps:'位置情報は https のページでのみ利用できます。',tSorted:'近い順に並べ替えました。',
   tDenied:'位置情報がブロックされています。アドレスバーの鍵アイコンから許可してください。',tFail:'現在地を取得できませんでした。しばらくしてから再度お試しください。',
-  layers:['ライト','カラー','OSM 標準','OSM Humanitarian','衛星写真'],subway:'地下鉄路線',stn:n=>n+'駅'},
+  layers:['ライト','カラー','OSM 標準','OSM Humanitarian'],subway:'地下鉄路線',stn:n=>n+'駅'},
 zh:{title:'首尔 超声刀·热玛吉·XERF 正品医院地图',h1:'首尔正品提升<em>医院地图</em>',
   sub:'依据 超声刀 · 热玛吉 · XERF 官方医院查询（{d} 收集）。按医院名称和位置合并了同一医院，可能存在少量误差。',
   dev:['超声刀','热玛吉','XERF','Prime'],all3:'三种全有',kind:'种',
@@ -275,7 +275,7 @@ zh:{title:'首尔 超声刀·热玛吉·XERF 正品医院地图',h1:'首尔正�
   single:'单一设备',naver:'Naver 地图',me:'我的位置',
   tNoGeo:'此浏览器不支持定位功能。',tHttps:'定位功能仅在 https 页面可用。',tSorted:'已按距离由近到远排序。',
   tDenied:'定位权限已关闭。请点击地址栏的锁形图标允许定位。',tFail:'无法获取您的位置，请稍后再试。',
-  layers:['浅色','彩色','OSM 标准','OSM Humanitarian','卫星'],subway:'地铁线路',stn:n=>n+'站'}};
+  layers:['浅色','彩色','OSM 标准','OSM Humanitarian'],subway:'地铁线路',stn:n=>n+'站'}};
 const GU={'강남구':['Gangnam-gu','江南区','江南区'],'강동구':['Gangdong-gu','江東区','江东区'],'강북구':['Gangbuk-gu','江北区','江北区'],'강서구':['Gangseo-gu','江西区','江西区'],
 '관악구':['Gwanak-gu','冠岳区','冠岳区'],'광진구':['Gwangjin-gu','広津区','广津区'],'구로구':['Guro-gu','九老区','九老区'],'금천구':['Geumcheon-gu','衿川区','衿川区'],
 '노원구':['Nowon-gu','蘆原区','芦原区'],'도봉구':['Dobong-gu','道峰区','道峰区'],'동대문구':['Dongdaemun-gu','東大門区','东大门区'],'동작구':['Dongjak-gu','銅雀区','铜雀区'],
@@ -301,7 +301,6 @@ L.control.zoom({position:'bottomright'}).addTo(map);
 const BM=(function(){
   const OA='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
   const FA='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · '+OA;
-  const EA='Tiles © Esri — Esri, Maxar, Earthstar Geographics';
   const g=k=>['get',k];
   const LBL={ko:['coalesce',g('name:ko'),g('name:nonlatin'),g('name')],
     en:['coalesce',g('name:en'),g('name_en'),g('name:latin'),g('name')],
@@ -316,14 +315,11 @@ const BM=(function(){
     return l};
   const hot=L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',{subdomains:'abc',maxZoom:19,attribution:OA+' · HOT / OSM France'});
   const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:OA});
-  const sat=L.layerGroup([
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:EA}),
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:14,attribution:EA})]);
   const webgl=(()=>{try{const c=document.createElement('canvas');return !!(window.maplibregl&&L.maplibreGL&&(c.getContext('webgl2')||c.getContext('webgl')))}catch(e){return false}})();
   const raster=location.protocol.startsWith('http')?osm:hot; // tile.openstreetmap.org는 file:// 요청을 막음
   const items=[]; // [layers 이름 인덱스, 레이어]
   if(webgl)items.push([0,gl('positron')],[1,gl('liberty')]);
-  items.push([2,raster]);if(raster!==hot)items.push([3,hot]);items.push([4,sat]);
+  items.push([2,raster]);if(raster!==hot)items.push([3,hot]);
   let switched=false,ctl=null;
   function fallback(l){if(switched||!map.hasLayer(l))return;switched=true;map.removeLayer(l);raster.addTo(map)}
   items[0][1].addTo(map);
