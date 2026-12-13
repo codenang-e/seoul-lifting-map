@@ -197,6 +197,9 @@ h1 em{font-style:normal;background:linear-gradient(90deg,#e0559a,#7a5cf0 55%,#3f
 .stl span{position:absolute;left:7px;top:-9px;white-space:nowrap;font-size:11px;font-weight:700;color:#2f2a45;letter-spacing:-.02em;
   text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff}
 .pp .addr.st{margin-top:6px}
+.subdots{display:flex;flex-wrap:wrap;gap:3px;max-width:190px;margin:5px 0 2px 22px}
+.subdots i{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border-radius:8px;color:#fff;font-size:10px;font-weight:800;font-style:normal;line-height:1;box-shadow:0 0 0 1.5px #fff}
+.subdots i:empty{min-width:10px;width:10px;height:10px;padding:0;margin:3px 1px}
 </style>
 
 </head>
@@ -324,7 +327,7 @@ const BM=(function(){
   let switched=false,ctl=null;
   function fallback(l){if(switched||!map.hasLayer(l))return;switched=true;map.removeLayer(l);raster.addTo(map)}
   items[0][1].addTo(map);
-  function control(){if(ctl)map.removeControl(ctl);const base={};items.forEach(([i,l])=>base[T().layers[i]]=l);const ov={};ov[T().subway]=SUB.group;ctl=L.control.layers(base,ov,{position:'topright'}).addTo(map)}
+  function control(){if(ctl)map.removeControl(ctl);const base={};items.forEach(([i,l])=>base[T().layers[i]]=l);const ov={};ov[T().subway+subDots()]=SUB.group;ctl=L.control.layers(base,ov,{position:'topright'}).addTo(map)}
   return {control,relabel:()=>gls.forEach(l=>{if(map.hasLayer(l))relabel(l.getMaplibreMap())})};
 })();
 
@@ -431,7 +434,7 @@ map.createPane('subway').style.zIndex=350;map.getPane('subway').style.pointerEve
 map.createPane('sublabel').style.zIndex=390;map.getPane('sublabel').style.pointerEvents='none';
 const SUB={data:null,casing:[],lines:[],stops:[],group:L.layerGroup(),base:L.layerGroup(),labels:L.layerGroup()};
 SUB.group.addLayer(SUB.base).addLayer(SUB.labels).addTo(map);
-const subR=L.canvas({pane:'subway'});
+const subR=L.svg({pane:'subway',padding:.5}); // SVG: 별도 pane에서도 브라우저마다 안정적으로 그려짐
 const subW=()=>{const z=map.getZoom();return z<=11?2:z<=12?2.6:z<=13?3.4:z<=14?4.4:5.6};
 const stR=()=>{const z=map.getZoom();return z<=11?0:z<=12?1.8:z<=13?2.8:z<=14?3.6:4.6};
 const stName=s=>(LANG==='ko'?s[0]:LANG==='en'?s[1]:LANG==='ja'?s[2]:s[3])||s[1]||s[0];
@@ -450,13 +453,17 @@ function subLabels(){
 }
 map.on('zoomend',subStyle);map.on('moveend',subLabels);map.on('overlayadd',subLabels);
 const TRAIN='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="13" rx="3"/><path d="M5 10h14M9 20l-2 2M15 20l2 2M9 16v.01M15 16v.01"/></svg>';
+function subDots(){ // 레이어 메뉴에 노선 색 표시
+  if(!SUB.data)return '';
+  return '<span class="subdots">'+SUB.data.lines.map(l=>{const m=/^(\d+)호선$/.exec(l.ko);return '<i title="'+esc(l.ko)+'" style="background:'+l.c+'">'+(m?m[1]:'')+'</i>'}).join('')+'</span>';
+}
 function nearSt(d){ // 팝업에 가장 가까운 역 (1.5km 이내)
   if(!SUB.data)return '';let best=null,bd=1e9;
   SUB.data.stations.forEach(s=>{const k=dist({lat:s[4],lng:s[5]},d);if(k<bd){bd=k;best=s}});
   if(!best||bd>1.5)return '';
   return '<p class="addr st">'+TRAIN+'<span>'+esc(T().stn(stName(best)))+' · '+fmtKm(bd)+'</span></p>';
 }
-fetch('subway.json').then(r=>r.json()).then(j=>{SUB.data=j;drawSubway()}).catch(()=>{});
+fetch('subway.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{SUB.data=j;drawSubway();BM.control()}).catch(e=>{console.error('subway',e);if(location.protocol.startsWith('http'))toast('지하철 노선을 불러오지 못했어요 ('+e.message+')',6000)});
 
 // ---------- 언어 적용 ----------
 const langEl=document.getElementById('lang');
