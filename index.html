@@ -180,7 +180,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,#e0559a,#7a5cf0 55%,#3f
     <p class="sub">울쎄라 · 써마지 · 세르프 공식 병원찾기 기준 (2026.12.13 수집). 병원명과 위치로 같은 병원을 묶었으며, 일부 오차가 있을 수 있습니다.</p>
   </header>
   <section class="sec">
-    <div class="sec-t"><span>보유 장비 조합</span><button type="button" id="all">전체 선택</button></div>
+    <div class="sec-t"><span>보유 장비 <span style="font-weight:500;color:var(--ink-3)">· 포함하는 병원 모두 표시</span></span><button type="button" id="all">전체 선택</button></div>
     <div class="chips" id="combos"></div>
   </section>
   <section class="sec">
@@ -247,6 +247,7 @@ const ms=D.map(d=>{
   return m;
 });
 
+ORDER.forEach(k=>C[k][2]=D.filter(d=>(d[6]&k)===k).length); // 칩 숫자 = 해당 장비를 모두 가진 병원 수
 const cb=document.getElementById('combos');
 const chips={};
 ORDER.forEach(k=>{
@@ -269,10 +270,12 @@ const BADGE={};ORDER.forEach(k=>{const n=(k&1)+(k>>1&1)+(k>>2&1);BADGE[k]='<b st
 const mob=()=>innerWidth<=760;
 function focusAt(ll,z){const p=map.project(ll,z);if(mob())p.y+=document.getElementById('side').offsetHeight/2;else p.x-=212;return map.unproject(p,z)}
 let shown=[];
+// 선택한 조합의 장비를 '모두 포함'하면 표시 (예: 울쎄라 선택 → 울쎄라를 가진 2종·3종 병원도 표시)
+const has=m=>ORDER.some(k=>on[k]&&(m&k)===k);
 function draw(){
   const q=qi.value.trim(),g=gsel.value;let html='',n=0;shown=[];
   D.forEach((d,i)=>{
-    const ok=on[d[6]]&&(!g||d[1]==g)&&(!q||(d[0]+d[2]).includes(q));
+    const ok=has(d[6])&&(!g||d[1]==g)&&(!q||(d[0]+d[2]).includes(q));
     if(ok){ms[i].addTo(map);n++;shown.push(i);
       if(n<=600)html+='<div class="it" data-i="'+i+'" style="--c:'+C[d[6]][1]+'"><span class="badge">'+BADGE[d[6]]+'</span><div class="body"><div class="nm">'+esc(d[0])+'</div><div class="meta">'+esc(d[1])+(d[2]?' · '+esc(d[2].replace(/^서울(특별시)?\s*\S+구\s*/,'')):'')+'</div>'+tg(d[6],d[7])+'</div></div>';
     }else ms[i].remove();
