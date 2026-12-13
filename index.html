@@ -165,6 +165,21 @@ h1 em{font-style:normal;background:linear-gradient(90deg,#e0559a,#7a5cf0 55%,#3f
   .legend{display:none}
   .leaflet-bottom.leaflet-right{bottom:calc(54dvh + 16px)}
 }
+/* ---------- 내 위치 ---------- */
+.loc a{display:grid!important;place-items:center;color:var(--ink-2)!important}
+.loc.on a{color:#3b82f6!important}
+.loc.busy a svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.me i{position:absolute;inset:4px;border-radius:50%;background:#3b82f6;border:3px solid #fff;box-shadow:0 2px 6px rgba(30,60,140,.45)}
+.me:before{content:'';position:absolute;inset:0;border-radius:50%;background:#3b82f6;opacity:.35;animation:pulse 2s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.6);opacity:.5}100%{transform:scale(2.4);opacity:0}}
+.km{color:#3b6fd8;font-weight:700}
+.near{font-size:12px;font-weight:500;color:var(--ink-3)}
+#toast{position:fixed;z-index:1000;left:50%;top:20px;transform:translate(-50%,-20px);opacity:0;pointer-events:none;max-width:min(92vw,420px);
+  padding:11px 16px;border-radius:14px;background:rgba(28,24,48,.88);color:#fff;font-size:13px;font-weight:500;line-height:1.5;text-align:center;
+  box-shadow:var(--sh-3);backdrop-filter:blur(10px);transition:opacity .25s,transform .25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(min-width:761px){#toast{left:calc(50% + 212px)}}
 </style>
 </head>
 <body>
@@ -269,21 +284,26 @@ const list=document.getElementById('list');
 const BADGE={};ORDER.forEach(k=>{const n=(k&1)+(k>>1&1)+(k>>2&1);BADGE[k]='<b style="font-size:15px;font-weight:800;line-height:1">'+n+'</b><span style="font-size:9px;font-weight:700;margin-top:-6px;opacity:.8">종</span>'});
 const mob=()=>innerWidth<=760;
 function focusAt(ll,z){const p=map.project(ll,z);if(mob())p.y+=document.getElementById('side').offsetHeight/2;else p.x-=212;return map.unproject(p,z)}
-let shown=[];
+let shown=[],me=null;
+const dist=(a,d)=>{const R=6371,t=Math.PI/180,dl=(d[4]-a.lat)*t,dn=(d[5]-a.lng)*t,x=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(d[4]*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const fmtKm=k=>k<1?Math.round(k*1000/10)*10+'m':k.toFixed(1)+'km';
 // 선택한 조합의 장비를 '모두 포함'하면 표시 (예: 울쎄라 선택 → 울쎄라를 가진 2종·3종 병원도 표시)
 const has=m=>ORDER.some(k=>on[k]&&(m&k)===k);
 function draw(){
-  const q=qi.value.trim(),g=gsel.value;let html='',n=0;shown=[];
+  const q=qi.value.trim(),g=gsel.value;let html='';shown=[];
   D.forEach((d,i)=>{
     const ok=has(d[6])&&(!g||d[1]==g)&&(!q||(d[0]+d[2]).includes(q));
-    if(ok){ms[i].addTo(map);n++;shown.push(i);
-      if(n<=600)html+='<div class="it" data-i="'+i+'" style="--c:'+C[d[6]][1]+'"><span class="badge">'+BADGE[d[6]]+'</span><div class="body"><div class="nm">'+esc(d[0])+'</div><div class="meta">'+esc(d[1])+(d[2]?' · '+esc(d[2].replace(/^서울(특별시)?\s*\S+구\s*/,'')):'')+'</div>'+tg(d[6],d[7])+'</div></div>';
-    }else ms[i].remove();
+    if(ok){ms[i].addTo(map);shown.push(i)}else ms[i].remove();
+  });
+  const n=shown.length;
+  const rows=me?shown.map(i=>[i,dist(me,D[i])]).sort((a,b)=>a[1]-b[1]):shown.map(i=>[i,null]); // 내 위치가 있으면 가까운 순
+  rows.slice(0,600).forEach(([i,km])=>{const d=D[i];
+    html+='<div class="it" data-i="'+i+'" style="--c:'+C[d[6]][1]+'"><span class="badge">'+BADGE[d[6]]+'</span><div class="body"><div class="nm">'+esc(d[0])+'</div><div class="meta">'+(km!=null?'<span class="km">'+fmtKm(km)+'</span> · ':'')+esc(d[1])+(d[2]?' · '+esc(d[2].replace(/^서울(특별시)?\s*\S+구\s*/,'')):'')+'</div>'+tg(d[6],d[7])+'</div></div>';
   });
   if(!n)html='<div class="empty">조건에 맞는 병원이 없습니다.<br>필터나 검색어를 바꿔 보세요.</div>';
   else if(n>600)html+='<div class="more">목록은 600곳까지 표시됩니다. 지역이나 검색어로 좁혀 보세요.</div>';
   list.innerHTML=html;list.scrollTop=0;
-  document.getElementById('cnt').innerHTML='<b>'+n.toLocaleString()+'</b>곳';
+  document.getElementById('cnt').innerHTML='<b>'+n.toLocaleString()+'</b>곳'+(me?' <span class="near">· 가까운 순</span>':'');
 }
 function fit(){if(shown.length)map.fitBounds(L.latLngBounds(shown.map(i=>ms[i].getLatLng())),mob()?{paddingTopLeft:[30,30],paddingBottomRight:[30,document.getElementById('side').offsetHeight+30],maxZoom:15}:{paddingTopLeft:[450,40],paddingBottomRight:[60,40],maxZoom:15})}
 
@@ -292,6 +312,37 @@ const unhl=()=>{if(hl!=null){ms[hl].setStyle({radius:R(D[hl][6]),weight:2,color:
 list.addEventListener('mouseover',e=>{const it=e.target.closest('.it');if(!it)return;const i=+it.dataset.i;if(i===hl)return;unhl();hl=i;ms[i].setStyle({radius:R(D[i][6])+5,weight:3.5,color:'#fff'}).bringToFront()});
 list.addEventListener('mouseleave',unhl);
 list.addEventListener('click',e=>{const it=e.target.closest('.it');if(!it)return;const i=+it.dataset.i;unhl();map.flyTo(focusAt(ms[i].getLatLng(),17),17,{duration:.7});map.once('moveend',()=>ms[i].openPopup())});
+
+// ---------- 내 위치 (GPS) ----------
+const toast=(t,ms=3200)=>{let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),ms)};
+let meMk=null,meAcc=null,watchId=null,follow=false;
+const locBtn=L.control({position:'bottomright'});
+locBtn.onAdd=()=>{const d=L.DomUtil.create('div','leaflet-bar loc');d.innerHTML='<a href="#" role="button" title="내 위치" aria-label="내 위치"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></a>';
+  L.DomEvent.disableClickPropagation(d);d.querySelector('a').onclick=e=>{e.preventDefault();locate()};return d};
+locBtn.addTo(map);
+function locate(){
+  if(!navigator.geolocation){toast('이 브라우저는 위치 기능을 지원하지 않아요.');return}
+  if(!window.isSecureContext){toast('위치 기능은 https 주소에서만 작동해요.');return}
+  const btn=document.querySelector('.loc');
+  if(me){follow=true;map.flyTo(focusAt(me,16),16,{duration:.7});return}
+  btn.classList.add('busy');follow=true;
+  if(watchId==null)watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:10000,timeout:15000});
+}
+function onPos(p){
+  const ll=L.latLng(p.coords.latitude,p.coords.longitude),acc=p.coords.accuracy;
+  const first=!me,moved=!me||me.distanceTo(ll)>100;
+  me=ll;document.querySelector('.loc').classList.remove('busy');document.querySelector('.loc').classList.add('on');
+  if(!meMk){meAcc=L.circle(ll,{radius:acc,color:'#3b82f6',weight:1,opacity:.35,fillColor:'#3b82f6',fillOpacity:.1,interactive:false}).addTo(map);
+    meMk=L.marker(ll,{icon:L.divIcon({className:'me',html:'<i></i>',iconSize:[22,22]}),zIndexOffset:1000,keyboard:false}).addTo(map).bindTooltip('내 위치',{direction:'top',offset:[0,-10]})}
+  else{meMk.setLatLng(ll);meAcc.setLatLng(ll).setRadius(acc)}
+  if(follow&&first){map.flyTo(focusAt(ll,15),15,{duration:.8});follow=false;toast('가까운 병원 순으로 목록을 정렬했어요.')}
+  if(moved)draw();
+}
+function onErr(e){
+  document.querySelector('.loc').classList.remove('busy');
+  if(e.code===1){toast('위치 권한이 꺼져 있어요. 브라우저 주소창의 자물쇠 아이콘에서 위치를 허용해 주세요.',5000);navigator.geolocation.clearWatch(watchId);watchId=null}
+  else if(!me)toast('위치를 찾지 못했어요. 잠시 후 다시 시도해 주세요.');
+}
 
 draw();
 </script>
