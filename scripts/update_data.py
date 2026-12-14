@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""울쎄라(멀츠)·써마지·세르프 공식 병원찾기에서 서울 병원을 모아 index.html의 데이터를 갱신한다.
+"""울쎄라(멀츠)·써마지·세르프 공식 병원찾기에서 서울 병원을 모아 clinics.json을 갱신한다.
 
-데이터 한 줄 형식: [병원명, 구, 주소, 전화, 위도, 경도, 장비비트(1=울쎄라 2=써마지 4=세르프), 프라임여부]
+clinics.json 형식: {"updated": "YYYY-MM-DD", "clinics": [[병원명, 구, 주소, 전화, 위도, 경도, 장비비트(1=울쎄라 2=써마지 4=세르프), 프라임여부], ...]}
+써마지 공식 좌표는 여러 병원이 한 점에 몰려 있는 등 부정확해서, 같은 건물의 울쎄라·세르프 좌표를 빌리거나
+주소로 좌표를 다시 구한다(OpenStreetMap Nominatim, 결과는 scripts/geocode_cache.json에 저장해 다음 달부터는 새 주소만 조회).
 표준 라이브러리만 사용한다. 실행: python3 scripts/update_data.py
 """
 import datetime
@@ -10,12 +12,15 @@ import json
 import math
 import re
 import sys
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "index.html"
+DATA = ROOT / "clinics.json"
+GEOCACHE = ROOT / "scripts" / "geocode_cache.json"
 UA = "Mozilla/5.0 (compatible; seoul-lifting-map-updater/1.0)"
 ULTHERA, THERMAGE, XERF = 1, 2, 4
 
@@ -72,6 +77,85 @@ def fetch_xerf():
     return [r for r in out if in_seoul(r["addr"])]
 
 
+# ---------- 주소 ----------
+ROAD = re.compile(r"(\S+구)\s+([가-힣A-Za-z0-9]+(?:로|길))\s*(\d+(?:-\d+)?)(?!\d)")
+
+
+def addr_key(addr):
+    """도로명 주소에서 '구|도로명|건물번호'를 뽑는다. 같으면 같은 건물. (지번 주소 등은 None)"""
+    m = ROAD.search(addr or "")
+    if not m:
+        return None
+    gu, road, num = m.groups()
+    road = re.sub(r"(\d+)번길$", r"\1길", road)
+    return f"{gu}|{road}|{num}"
+
+
+# ---------- 좌표 보정 ----------
+def load_cache():
+    try:
+        return json.loads(GEOCACHE.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+def save_cache(cache):
+    GEOCACHE.write_text(json.dumps(dict(sorted(cache.items())), ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
+
+
+_last_call = [0.0]
+
+
+def geocode(key):
+    """Nominatim으로 '서울특별시 구 도로명 건물번호'를 찾는다. 건물번호까지 일치한 결과만 쓴다 (도로만 찾은 결과는 버림)."""
+    gu, road, num = key.split("|")
+    q = urllib.parse.urlencode({"q": f"서울특별시 {gu} {road} {num}", "format": "jsonv2", "addressdetails": 1, "limit": 3, "countrycodes": "kr"})
+    wait = 1.1 - (time.time() - _last_call[0])  # Nominatim 이용 정책: 초당 1회 이하
+    if wait > 0:
+        time.sleep(wait)
+    _last_call[0] = time.time()
+    try:
+        res = json.loads(http("https://nominatim.openstreetmap.org/search?" + q, headers={"Accept-Language": "ko"}))
+    except Exception as e:  # 네트워크 오류는 이번 달만 건너뛴다 (캐시에 남기지 않음)
+        print("좌표 조회 실패:", key, repr(e), file=sys.stderr)
+        return "error"
+    for r in res:
+        a = r.get("address", {})
+        if a.get("house_number", "").split(",")[0].strip() == num and road in (a.get("road", "") + " " + r.get("display_name", "")):
+            return [round(float(r["lat"]), 6), round(float(r["lon"]), 6)]
+    return None
+
+
+def repair_coords(rows):
+    """써마지 좌표를 같은 건물의 울쎄라·세르프 좌표 → 주소 좌표 조회 순으로 바꾼다. 둘 다 없으면 원래 좌표를 둔다."""
+    trusted = {}
+    for r in rows:
+        if r["bit"] != THERMAGE and r["akey"] and None not in r["pos"]:
+            trusted.setdefault(r["akey"], r["pos"])
+    cache = load_cache()
+    stats = dict(borrowed=0, geocoded=0, kept=0)
+    for r in rows:
+        if r["bit"] != THERMAGE:
+            continue
+        k = r["akey"]
+        if k and k in trusted:
+            r["pos"] = trusted[k]
+            stats["borrowed"] += 1
+            continue
+        if k and k not in cache:
+            g = geocode(k)
+            if g != "error":
+                cache[k] = g
+        g = cache.get(k) if k else None
+        if g:
+            r["pos"] = tuple(g)
+            stats["geocoded"] += 1
+        else:
+            stats["kept"] += 1
+    save_cache(cache)
+    print("써마지 좌표 보정: 같은 건물 좌표 사용 {borrowed}곳, 주소로 조회 {geocoded}곳, 원래 좌표 유지 {kept}곳".format(**stats))
+
+
 # ---------- 병합 ----------
 def to_float(v):
     try:
@@ -113,7 +197,8 @@ def name_keys(n):
     keys = set()
     for v in variants:
         k = norm(v)
-        if k:
+        # '러블리안 성형외과의원'에서 앞 단어를 떼면 '성형외과'만 남는다: 진료과명뿐인 키는 다른 병원과 겹치므로 쓰지 않는다
+        if SPECIALTY.sub("", k):
             keys.add(k)
             keys.add("".join(LETTERS.get(c) or DIGITS.get(c) or c for c in k))
     return keys
@@ -126,6 +211,11 @@ def digits(p):
 SPECIALTY = re.compile(r"(피부성형|피부과|성형외과|정형외과|재활의학과|피부|성형)")
 
 
+def cores(keys):
+    """진료과명까지 뗀 핵심 이름 (온리프성형외과 = 온리프). 2글자 이상만"""
+    return {c for c in (SPECIALTY.sub("", k) for k in keys) if len(c) >= 2}
+
+
 def part_of(x, y):
     """x가 y의 앞이나 뒤에 붙어 있는지 (청담끌레어 ⊃ 끌레어). 진료과명을 뗀 핵심 이름이 3글자 이상일 때만 인정 (장성형외과 ⊄ 리엔장성형외과)"""
     cx, cy = SPECIALTY.sub("", x), SPECIALTY.sub("", y)
@@ -133,13 +223,19 @@ def part_of(x, y):
 
 
 def match(a, b):
-    """같은 병원으로 볼 근거의 강도: 0=이름 일치, 1=전화 일치, 2=이름 포함 관계, None=다른 병원"""
-    if meters(a["pos"], b["pos"]) > 300:
+    """같은 병원으로 볼 근거의 강도: 0=이름 일치, 1=전화 일치 또는 진료과명만 다름, 2=이름 포함 관계, None=다른 병원
+    같은 건물(도로명+건물번호 일치)이면 좌표가 멀어도 비교하고, 아니면 300m 안에서만 비교한다."""
+    same_bldg = a["akey"] is not None and a["akey"] == b["akey"]
+    d = meters(a["pos"], b["pos"])
+    if d > 300 and not same_bldg:
         return None
     if a["keys"] & b["keys"]:
         return 0
     pa, pb = digits(a["phone"]), digits(b["phone"])
     if len(pa) >= 8 and pa == pb:
+        return 1
+    # '온리프성형외과의원' = '온리프의원': 진료과명만 다른 경우는 같은 건물이거나 50m 안일 때만 (드림성형외과 ≠ 드림피부과)
+    if (same_bldg or d <= 50) and a["cores"] & b["cores"]:
         return 1
     if any(part_of(x, y) or part_of(y, x) for x in a["keys"] for y in b["keys"]):
         return 2
@@ -150,11 +246,18 @@ def merge(rows):
     items = []
     for r in rows:
         r["pos"] = (to_float(r["lat"]), to_float(r["lng"]))
+        r["akey"] = addr_key(r["addr"])
+        items.append(r)
+    repair_coords(items)
+    kept = []
+    for r in items:
         if None in r["pos"]:
             print("좌표 없음, 건너뜀:", r["name"], r["addr"], file=sys.stderr)
             continue
         r["keys"] = name_keys(r["name"])
-        items.append(r)
+        r["cores"] = cores(r["keys"])
+        kept.append(r)
+    items = kept
     # 같은 브랜드 목록 안의 중복(예: 울쎄라피 프라임 + 울쎄라 목록에 모두 있는 병원)은 먼저 하나로
     parent = list(range(len(items)))
 
@@ -169,7 +272,7 @@ def merge(rows):
     for i, a in enumerate(items):
         for j in range(i + 1, len(items)):
             b = items[j]
-            if abs(a["pos"][0] - b["pos"][0]) > 0.003:  # 약 330m, 빠른 거르기
+            if abs(a["pos"][0] - b["pos"][0]) > 0.003 and (a["akey"] is None or a["akey"] != b["akey"]):  # 약 330m, 빠른 거르기
                 continue
             s = match(a, b)
             if s is None:
@@ -193,48 +296,52 @@ def merge(rows):
     out = []
     for g in groups.values():
         first = g[0]  # 수집 순서(울쎄라 → 세르프 → 써마지)가 우선
+        pos = next((x["pos"] for x in g if x["bit"] != THERMAGE), first["pos"])  # 좌표는 울쎄라·세르프 쪽을 우선
         gu = next((m.group(1) for x in g for m in [re.search(r"서울\S*\s+(\S+구)", x["addr"])] if m), "")
         out.append([
             first["name"], gu, first["addr"],
             next((x["phone"] for x in g if x["phone"]), ""),
-            round(first["pos"][0], 6), round(first["pos"][1], 6),
+            round(pos[0], 6), round(pos[1], 6),
             sum({x["bit"] for x in g}), 1 if any(x["prime"] for x in g) else 0,
         ])
     out.sort(key=lambda d: (d[1], d[0]))
     return out
 
 
-# ---------- index.html 갱신 ----------
-def old_counts(text):
-    m = re.search(r"^const D=(\[.*\]);$", text, re.M)
-    d = json.loads(m.group(1))
-    return {b: sum(1 for x in d if x[6] & b) for b in (ULTHERA, THERMAGE, XERF)}
+# ---------- clinics.json 갱신 ----------
+def load_prev():
+    if DATA.exists():
+        return json.loads(DATA.read_text(encoding="utf-8"))
+    # 처음 한 번: 예전처럼 index.html 안에 들어 있던 데이터를 읽는다
+    m = re.search(r"^const D=(\[.*\]);$", INDEX.read_text(encoding="utf-8"), re.M)
+    return {"updated": "", "clinics": json.loads(m.group(1)) if m else []}
+
+
+def dump(updated, clinics):
+    """한 병원을 한 줄로 써서 git diff에서 추가·삭제된 병원이 바로 보이게 한다"""
+    rows = ",\n".join(json.dumps(d, ensure_ascii=False, separators=(",", ":")) for d in clinics)
+    return '{"updated":"%s","clinics":[\n%s\n]}\n' % (updated, rows)
 
 
 def main():
-    text = INDEX.read_text(encoding="utf-8")
-    prev = old_counts(text)
+    prev = load_prev()
+    counts = {b: sum(1 for x in prev["clinics"] if x[6] & b) for b in (ULTHERA, THERMAGE, XERF)}
     sources = {ULTHERA: ("울쎄라", fetch_ulthera), XERF: ("세르프", fetch_xerf), THERMAGE: ("써마지", fetch_thermage)}
     rows = []
     for bit, (label, fn) in sources.items():
         got = fn()
-        print(f"{label}: {len(got)}곳 (이전 지도 {prev[bit]}곳)")
+        print(f"{label}: {len(got)}곳 (이전 지도 {counts[bit]}곳)")
         # 사이트 구조가 바뀌어 수집이 크게 실패하면 기존 데이터를 지키기 위해 중단
-        if len(got) < prev[bit] * 0.6:
-            sys.exit(f"{label} 수집 결과가 이전보다 너무 적어 중단합니다 ({len(got)} < {prev[bit]}의 60%). 사이트 구조 변경 여부를 확인하세요.")
+        if len(got) < counts[bit] * 0.6:
+            sys.exit(f"{label} 수집 결과가 이전보다 너무 적어 중단합니다 ({len(got)} < {counts[bit]}의 60%). 사이트 구조 변경 여부를 확인하세요.")
         rows += got
     data = merge(rows)
-    print(f"병합 후 {len(data)}곳")
-    line = "const D=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";"
-    new = re.sub(r"^const D=\[.*\];$", lambda _: line, text, count=1, flags=re.M)
+    combos = {k: sum(1 for d in data if d[6] == k) for k in (7, 3, 5, 6, 1, 2, 4)}
+    print(f"병합 후 {len(data)}곳 (이전 {len(prev['clinics'])}곳) · 조합별 {combos}")
     # 병원 목록이 같아도 '수집일'은 오늘로 바꾼다 (매달 확인했다는 표시)
     today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
-    new = re.sub(r"^const UPDATED='[\d-]+';", f"const UPDATED='{today}';", new, count=1, flags=re.M)
-    if new == text:
-        print("변경 없음")
-        return
-    INDEX.write_text(new, encoding="utf-8")
-    print("index.html 갱신 완료:", today)
+    DATA.write_text(dump(today, data), encoding="utf-8")
+    print("clinics.json 갱신 완료:", today)
 
 
 if __name__ == "__main__":
