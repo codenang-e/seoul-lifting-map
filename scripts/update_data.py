@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""울쎄라(멀츠)·써마지·세르프 공식 병원찾기에서 서울 병원을 모아 clinics.js를 갱신한다.
+"""울쎄라(멀츠)·써마지·세르프 공식 병원찾기에서 서울 병원을 모아 index.html 안의 병원 데이터를 갱신한다.
 
-clinics.js 형식: CLINICS={"updated": "YYYY-MM-DD", "clinics": [[병원명, 구, 주소, 전화, 위도, 경도, 장비비트(1=울쎄라 2=써마지 4=세르프), 프라임여부], ...]};
-(JSON을 fetch하면 index.html을 파일로 직접 열 때(file://) 브라우저가 막으므로 <script>로 읽는 .js로 둔다)
+데이터 형식(index.html의 <script id="clinic-data"> 안): CLINICS={"updated": "YYYY-MM-DD", "clinics": [[병원명, 구, 주소, 전화, 위도, 경도, 장비비트(1=울쎄라 2=써마지 4=세르프), 프라임여부], ...]};
+(데이터를 별도 파일로 두면 index.html만 따로 열거나 파일로 직접 열 때(file://) 불러오지 못하므로 index.html 안에 둔다)
 써마지 공식 좌표는 여러 병원이 한 점에 몰려 있는 등 부정확해서, 같은 건물의 울쎄라·세르프 좌표를 빌리거나
 주소로 좌표를 다시 구한다(OpenStreetMap Nominatim, 결과는 scripts/geocode_cache.json에 저장해 다음 달부터는 새 주소만 조회).
 표준 라이브러리만 사용한다. 실행: python3 scripts/update_data.py
@@ -20,8 +20,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "index.html"
-DATA = ROOT / "clinics.js"
-OLD_DATA = ROOT / "clinics.json"  # 예전 형식
+OLD_FILES = [ROOT / "clinics.js", ROOT / "clinics.json"]  # 예전에 데이터를 따로 두던 파일
+DATA_RE = re.compile(r'(<script id="clinic-data">\n)(.*?)(</script>)', re.S)
 GEOCACHE = ROOT / "scripts" / "geocode_cache.json"
 UA = "Mozilla/5.0 (compatible; seoul-lifting-map-updater/1.0)"
 ULTHERA, THERMAGE, XERF = 1, 2, 4
@@ -310,16 +310,13 @@ def merge(rows):
     return out
 
 
-# ---------- clinics.js 갱신 ----------
+# ---------- index.html 안의 병원 데이터 갱신 ----------
 def load_prev():
-    if DATA.exists():
-        t = DATA.read_text(encoding="utf-8").strip()
-        return json.loads(t[t.index("{"):t.rindex("}") + 1])
-    if OLD_DATA.exists():
-        return json.loads(OLD_DATA.read_text(encoding="utf-8"))
-    # 처음 한 번: 예전처럼 index.html 안에 들어 있던 데이터를 읽는다
-    m = re.search(r"^const D=(\[.*\]);$", INDEX.read_text(encoding="utf-8"), re.M)
-    return {"updated": "", "clinics": json.loads(m.group(1)) if m else []}
+    m = DATA_RE.search(INDEX.read_text(encoding="utf-8"))
+    if not m:
+        sys.exit('index.html에서 <script id="clinic-data"> 블록을 찾지 못했습니다.')
+    t = m.group(2)
+    return json.loads(t[t.index("{"):t.rindex("}") + 1])
 
 
 def dump(updated, clinics):
@@ -345,10 +342,12 @@ def main():
     print(f"병합 후 {len(data)}곳 (이전 {len(prev['clinics'])}곳) · 조합별 {combos}")
     # 병원 목록이 같아도 '수집일'은 오늘로 바꾼다 (매달 확인했다는 표시)
     today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
-    DATA.write_text(dump(today, data), encoding="utf-8")
-    if OLD_DATA.exists():
-        OLD_DATA.unlink()
-    print("clinics.js 갱신 완료:", today)
+    page = INDEX.read_text(encoding="utf-8")
+    INDEX.write_text(DATA_RE.sub(lambda m: m.group(1) + dump(today, data) + m.group(3), page, count=1), encoding="utf-8")
+    for f in OLD_FILES:
+        if f.exists():
+            f.unlink()
+    print("index.html 병원 데이터 갱신 완료:", today)
 
 
 if __name__ == "__main__":
