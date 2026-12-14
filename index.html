@@ -254,7 +254,8 @@ h1 em{font-style:normal;background:linear-gradient(90deg,#e0559a,#7a5cf0 55%,#3f
   <div id="list"></div>
 </aside>
 <script>
-// 병원 데이터는 clinics.json에서 불러온다 (scripts/update_data.py가 매달 자동 갱신)
+// 병원 데이터는 clinics.js에서 불러온다 (scripts/update_data.py가 매달 자동 갱신)
+// fetch 대신 <script>로 읽어서 index.html을 파일로 직접 열어도(file://) 동작한다
 let D=[],UPDATED='',READY=false;
 // ---------- 다국어 ----------
 const LANGS=['ko','en','ja','zh'];
@@ -610,8 +611,11 @@ function init(j){
   if(gsel.value)fit();
   const i=c?D.findIndex(d=>d[0]===c):-1;if(i>=0)openClinic(i);
 }
-fetch('clinics.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(init)
-  .catch(e=>{console.error('clinics',e);toast(T().tData+' ('+e.message+')',10000)});
+function loadData(){
+  if(typeof CLINICS!=='object'||!CLINICS||!Array.isArray(CLINICS.clinics)){console.error('clinics: clinics.js not loaded');toast(T().tData,10000);return}
+  try{init(CLINICS)}catch(e){console.error('clinics',e);toast(T().tData+' ('+e.message+')',10000)}
+}
 </script>
+<script src="clinics.js" onerror="loadData()" onload="loadData()"></script>
 </body>
 </html>
